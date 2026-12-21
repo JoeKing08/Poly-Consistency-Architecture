@@ -1,8 +1,8 @@
 # 多态一致性架构范式（Poly-Consistency Architecture, PCA）
 
-> **文档层级**：本文件是 **范式级纲领**——PCA 作为通用分布式架构范式的独立规范，不属于任何单一应用。各下游应用文档（如 `docs/threadpass-architecture-baseline.md`）是本范式的**下游引用者**：它们可以为应用场景裁剪、举例与补充，但不得覆盖或削弱本文件的任何条款；冲突时以本文件为准。
+> **文档层级**：本文件是 **范式级纲领**——PCA 作为通用分布式架构范式的独立规范，不属于任何单一应用。各下游应用文档（如 Mnesic 仓库的架构文档）是本范式的**下游引用者**：它们可以为应用场景裁剪、举例与补充，但不得覆盖或削弱本文件的任何条款；冲突时以本文件为准。
 >
-> **章节编号说明**：§0.1.x 编号是历史稳定标识（原载于 ThreadPass 架构基线 §0.1，提纯后编号冻结保留）——代码与文档中的既有交叉引用（如 `0.1.2.6` 持平条款）全部指向本文件对应节。范式条款的稳定性优先于编号美观。
+> **章节编号说明**：§0.1.x 编号是历史稳定标识（原载于 Mnesic 架构基线 §0.1，提纯后编号冻结保留）——代码与文档中的既有交叉引用（如 `0.1.2.6` 持平条款）全部指向本文件对应节。范式条款的稳定性优先于编号美观。
 >
 > **核心教义回顾**（用户钦定）：Core 不是"不能改"而是"不能为任一应用改"——只能朝更通用、更纯的方向演进；任何为方便特定应用层的 Core 改动都构成污染，必须拒绝。Profile 才是应用适配层。
 
@@ -14,7 +14,7 @@ PCA 规范的对象是**分布式状态与协调系统**的架构推演与实现
 
 1. **通用分布式系统模型**（§0.1.1）：跨领域通用的八类基本约束与六步推演闭环——理论层。
 2. **`Pure Core` + `Pluggable Profile` 契约**（§0.1.2/0.1.3）：可组合状态原语、PACELC 可调策略空间、正交降档矩阵、应用注册契约——架构层。
-3. **参考应用映射**：异构应用（ThreadPass / WaveVM / PASM）作为通用性验收靶标——验证层，非规范主体。
+3. **参考应用映射**：异构应用（Mnesic / WaveVM / PASM）作为通用性验收靶标——验证层，非规范主体。
 
 ## 范式条款正文
 
@@ -24,7 +24,7 @@ PCA 规范的对象是**分布式状态与协调系统**的架构推演与实现
 
 1. **`Universal Distributed Systems Model`（通用分布式系统理论与架构推演模型）：** 跨领域通用，刻画任何分布式系统必然面对的八类基本约束与规律（计算实体、状态持有与复制、异步消息通信、时间与因果偏序、故障假设、一致性与协调边界、持久化与崩溃恢复、权限与信任来源），以及下文不预设 AP/CP/Raft/CRDT/单写者的六步可回退推演闭环。
 2. **`Pure Core`（事件型通用分布式状态与协调内核 / Event-Oriented Distributed State & Coordination Kernel）：** 提供可组合状态原语（不可变事件、三关系图、CALM/`I-Confluence` 守卫、`Capability + Escrow` 授权、三态信箱、跨路径接缝契约），适用于事件型、历史可追溯且允许异步分叉的状态协同系统（如会话协同、分布式工作流与事件协调、离线优先协作存储）；微秒级紧耦合系统（如 WaveVM、PASM 实时模拟）经 0.1.2.2 证明摊销 Profile 共用同一 Core 语义与记录格式；0.1.2.6 进一步把 `ephemeral`+`deterministic` 非日志化低延迟状态与 `loss_tolerant` 域正交纳入（证据等级如实降档而非语义驱逐），落实**多态一致性架构（Poly-Consistency Architecture）**（见 0.1.2）。
-3. **具体实现架构与参考应用：** 由特定业务语义、延迟预算、连通前提与故障模型推导出的配置档（Profile）与具体应用实例（如 `ThreadPass` 参考应用薄壳，或经证明摊销 Profile 接入同一 Core 的低延迟内存目录系统（如 WaveVM））。
+3. **具体实现架构与参考应用：** 由特定业务语义、延迟预算、连通前提与故障模型推导出的配置档（Profile）与具体应用实例（如 `Mnesic` 参考应用薄壳，或经证明摊销 Profile 接入同一 Core 的低延迟内存目录系统（如 WaveVM））。
 
 **六步可回退迭代推演闭环：** 基于通用架构模型推演或演化任一分布式系统时，必须按以下六步闭环验证；若后一步选型违背第 1 步不变量，必须显式回退重选，不得以削弱安全性换取实现便利：
 
@@ -35,7 +35,7 @@ PCA 规范的对象是**分布式状态与协调系统**的架构推演与实现
 5. **选择物理底盘与多路径执行架构：** 同一架构可依据差异可达十余个数量级的时间预算，显式分层承载**快速执行路径**（微秒~毫秒级本地或低延迟执行）、**持久化与复制路径**（异步日志、提交意图与独立副本校验）与**恢复与协调路径**（离线重构、并发分叉检测、授权核验与语义裁决）。
 6. **推演故障、恢复与重配置：** 检验半写崩溃、网络分区、并发头、数据丢失、权限撤销与成员变更时是否仍死守第 1 步全部 Safety 不变量，否则回退调整前序步骤。
 
-**跨路径接缝原语与契约（Cross-Path Seams & Contracts）：** 多时间预算执行路径并行存在时，致命正确性缺陷通常源于路径接缝。`docs/specs/universal-distributed-kernel.md` 必须为下列每项定义精确的前置条件、保证、失效行为与契约测试，禁止混淆不同隔离强度的机制：
+**跨路径接缝原语与契约（Cross-Path Seams & Contracts）：** 多时间预算执行路径并行存在时，致命正确性缺陷通常源于路径接缝。上游内核契约 `docs/contracts/universal-distributed-kernel.md` 必须为下列每项定义精确的前置条件、保证、失效行为与契约测试，禁止混淆不同隔离强度的机制：
 
 1. **可见性与释放栅栏（Visibility & Release Barrier）：** 明确何时候选写操作才对活跃读路径或外部执行端可见，防止未完成持久化或未经独立证书校验的中间状态提前外泄（对应 `committed_pending_publish →` 独立可验证的 `Transaction Manifest` + `Transaction Finalization Certificate`〔含 `commit_intent_proof` 与 `publication_closure_proof`〕及外部投喂门禁 `Release Gate`）。
 2. **单调代次栅栏（Fencing Token）：** 单调递增代次凭证（如 `fencing_epoch`、局部 `coordinator_epoch`）。**边界：Fencing Token 仅在被保护的目标资源实际校验并拒绝小于当前代次的写入时才提供硬隔离**，不单独跨无共识离线多副本提供全局防分叉保证；若底层介质本身不校验代次（如普通操作系统文件系统创建/重命名操作不识别 `fencing_epoch`），Profile 必须以**内容寻址/事务作用域的不可变首次创建独占写 + 可变权威库内 Fencing CAS 校验**闭合隔离，而不得假定数据库代次自动保护了文件创建。
@@ -52,13 +52,13 @@ PCA 规范的对象是**分布式状态与协调系统**的架构推演与实现
 **无偏向核心与有偏向配置档的显式边界（Profile Spectrum）：** 任何落地运行时都会基于物理约束做出取舍；默认离线优先实现不影响内核端口向其他部署形态演进。本架构严格区分**“同构事件型可插拔 Profile”**与**“跨领域方法论同源方向”**：
 
 - **同构事件型可插拔物理配置档（共享 `Pure Core` 的 `StoragePort`、`Sync/TransportPort`、`Coordination/ConsensusPort` 代码级端口）：**
-  - **`Local-Offline Profile`（当前默认首个落地配置档）：** 本地事务库 + 不可变事务分片 + 独立 `Transaction Manifest` / `Finalization Certificate` + 内容寻址 Blob + 介质无关离线同步 + `thp fsck` 多头对账（显式偏向零守护进程、极简运维与断网可用）。端到端同步包、接收端验证与设备信任传播见 `docs/specs/offline-sync-and-trust-propagation.md`。
+  - **`Local-Offline Profile`（当前默认首个落地配置档）：** 本地事务库 + 不可变事务分片 + 独立 `Transaction Manifest` / `Finalization Certificate` + 内容寻址 Blob + 介质无关离线同步 + `mns fsck` 多头对账（显式偏向零守护进程、极简运维与断网可用）。端到端同步包、接收端验证与设备信任传播见离线同步与信任传播契约（现居下游 Mnesic 仓库 `docs/specs/offline-sync-and-trust-propagation.md`，上移候选）。
   - **`Shared-Log / Cloud-Object Profile`（可选演进方向）：** 无状态计算 + 共享分布式日志或云端对象存储条件写（CAS）作为主持久化与定序后端，适合弹性云原生协同与跨端实时同步。
   - **`Online-Consensus Profile`（可选演进方向）：** 常驻多节点控制面 + 共识组 + 活跃租约自动选主，面向在线低延迟强定序与自动容错切换服务。
 - **低延迟紧耦合 Profile（共享同一 `Pure Core` 语义与记录格式，热路径证明摊销）：**
   - **`Low-Latency Directory Profile`：** 面向微秒级高局部性内存目录 / 硬件共享状态系统（如 WaveVM）。热路径使用内存页目录、单一信任域内本地定序与按 epoch 边界的批量证书，所有权、成员、迁移与故障切换以 `certified` 事实进入同一 `Pure Core`（见 0.1.2.2）。热路径延迟预算须以各目标场景实测为准。
 
-上述三类可选 Profile 的部署前提、事务映射、故障边界、迁移协议与验收门禁统一见 `docs/specs/alternative-profile-contracts.md`。
+上述三类可选 Profile 的部署前提、事务映射、故障边界、迁移协议与验收门禁统一见可选 Profile 契约（现居下游 Mnesic 仓库 `docs/specs/alternative-profile-contracts.md`，上移候选）。
 
 ### 0.1.2 多态一致性架构（Poly-Consistency Architecture）：PACELC 可调策略空间与可插拔仲裁者
 
@@ -68,7 +68,7 @@ PCA 规范的对象是**分布式状态与协调系统**的架构推演与实现
 - 同一套系统内，不同操作与资源可以独立调节分区侧重（`certified` 偏 C、`provisional` / `monotonic` 偏 A、`escrow` 预切额度）与连通期延迟档（`sync` 偏 C、`async_bounded` 偏 L），并按需组合仲裁者与传播通道；
 - 所有侧重产出**同一种自证明记录格式**（区别仅在于是否附带仲裁证书），因此调整权衡只需改策略配置或替换 Profile，无需更换骨架或迁移数据。
 
-ThreadPass、WaveVM、PASM 以及其他涉及分布式状态的项目，均可直接在这一策略空间中按业务需要组合策略与 Profile。
+Mnesic、WaveVM、PASM 以及其他涉及分布式状态的项目，均可直接在这一策略空间中按业务需要组合策略与 Profile。
 
 #### 0.1.2.1 五条结构性原则
 
@@ -82,7 +82,7 @@ ThreadPass、WaveVM、PASM 以及其他涉及分布式状态的项目，均可�
 
    同时为正常连通期声明延迟档：`sync`（先取证书再生效，侧重 C）或 `async_bounded`（先本地生效、在声明的时间窗内补齐证书，超时按策略回滚或补偿，侧重 L）。
 4. **可插拔仲裁者（`ArbiterPort`）：** `Pure Core` 只定义仲裁者接口，不绑定具体裁决方式。接口输入为待定 / 冲突事实集与资源当前 epoch，输出为签名的 `Arbitration Certificate` 或 `Conflict Receipt`。Profile 可按资源选用或组合：
-   - **`HumanArbiter`**：经 `ConfirmationProof` 的真人授权（ThreadPass 默认实现）。凭证有效性的引擎层地板为：Ed25519 签名自洽 + 签名者为该命名空间当前 active 的 pinned 设备 + key material 一致（commit 路径强制，fsck scan 对 committed history 做 crypto-static 验签）；内容绑定（`content_sha256` 与被确认内容的相等性）属应用语义，由类型 verifier 承担。**尽职声明：采用 hmac-only 通道凭证的类型，其 verifier 必须自行验证 HMAC——引擎无法裁决 channel secret，verifier 不验即等同裸奔**（xiaoc 裁决记账 2026-12-11）；
+   - **`HumanArbiter`**：经 `ConfirmationProof` 的真人授权（Mnesic 默认实现）。凭证有效性的引擎层地板为：Ed25519 签名自洽 + 签名者为该命名空间当前 active 的 pinned 设备 + key material 一致（commit 路径强制，fsck scan 对 committed history 做 crypto-static 验签）；内容绑定（`content_sha256` 与被确认内容的相等性）属应用语义，由类型 verifier 承担。**尽职声明：采用 hmac-only 通道凭证的类型，其 verifier 必须自行验证 HMAC——引擎无法裁决 channel secret，verifier 不验即等同裸奔**（xiaoc 裁决记账 2026-12-11）；
    - **`OwnerLeaseArbiter`**：持有当前 `fencing_epoch` 与租约的单一所有者（适用于 WaveVM 页 / vCPU 所有权、PASM 的 Authority Cell Primary）；
    - **`QuorumArbiter`**：按资源组建的 k-of-n 签名门限证书，不要求全集群常驻 Leader；
    - **`DeterministicRuleArbiter`**：确定性合并规则（如基于 HLC 的确定性排序），适用于经证明满足 `I-Confluence` 的域。
@@ -108,14 +108,14 @@ ThreadPass、WaveVM、PASM 以及其他涉及分布式状态的项目，均可�
 
 #### 0.1.2.4 参考应用映射（验收靶标）
 
-- **ThreadPass：** 会话事件大多为 `monotonic`；`coordinator_designated` 为 `certified`（`owner_lease`——初始协调者指定是空间所有者的创世行为；单仲裁者退化形态的验证规则由应用实例化文档声明）；合并/裁决类事实（`reconciliation_committed`、`result_accepted` 等）为 `certified`（`HumanArbiter`——必须以绑定操作内容的人工确认凭证为证书证据）；默认 `Local-Offline Profile`。
+- **Mnesic：** 会话事件大多为 `monotonic`；`coordinator_designated` 为 `certified`（`owner_lease`——初始协调者指定是空间所有者的创世行为；单仲裁者退化形态的验证规则由应用实例化文档声明）；合并/裁决类事实（`reconciliation_committed`、`result_accepted` 等）为 `certified`（`HumanArbiter`——必须以绑定操作内容的人工确认凭证为证书证据）；默认 `Local-Offline Profile`。
 - **WaveVM：** manifest、成员、页 / vCPU 所有权 epoch、迁移与故障切换走 `certified`（`OwnerLeaseArbiter` / `QuorumArbiter`）；热路径走 0.1.2.2 的证明摊销。
 - **PASM：** Authority Cell 的 Primary + Epoch + Lease 对应 `OwnerLeaseArbiter`；Persistent Chunk 条件写入对应 `certified`（CAS）；跨 Cell 普通交互对应带唯一事件 ID 的 `monotonic` / `provisional`；永久资产与所有权转移对应 `certified` + Durable 确认；多 Chunk 地形修改对应可恢复 Saga（`provisional` → 证书或补偿）；实时物理与弹道走证明摊销。
 
 #### 0.1.2.5 `Pure Core` 业务无关化要求与通用性验收标准
 
 - `Pure Core` 与 `Profile` 的类型、状态机和字面量不包含具体应用概念（应用信任分级、确认用途、收编来源分类及恢复胶囊业务字段均归属应用层，经 `application_payload` 与不透明字符串传递，并由持续架构门禁强制执行（门禁机制归属各实现））；各应用通过 0.1.3 的应用注册契约挂载命名空间化记录类型，声明 `policy: 'certified'` 即自动触发提交期证书校验。
-- **通用性验收标准：** 在 `Pure Core` 零改动的前提下，至少三种异构应用 / Profile 通过同一套 Core DST 与 `Profile Conformance` 测试（覆盖各一致性策略下的网络分区、仲裁者失联、旧 epoch 复活与重配置），即 ThreadPass（`Local-Offline` + `HumanArbiter`）、WaveVM 所有权与故障切换模型（`OwnerLease` / `Quorum` + 证明摊销）、PASM Authority Cell 与持久化模型。三类应用的最小靶标资源、记录类型、仲裁/证明摊销映射、场景矩阵与证据等级见 `docs/specs/heterogeneous-application-targets.md`。
+- **通用性验收标准：** 在 `Pure Core` 零改动的前提下，至少三种异构应用 / Profile 通过同一套 Core DST 与 `Profile Conformance` 测试（覆盖各一致性策略下的网络分区、仲裁者失联、旧 epoch 复活与重配置），即 Mnesic（`Local-Offline` + `HumanArbiter`）、WaveVM 所有权与故障切换模型（`OwnerLease` / `Quorum` + 证明摊销）、PASM Authority Cell 与持久化模型。三类应用的最小靶标资源、记录类型、仲裁/证明摊销映射、场景矩阵与证据等级见上游契约 `docs/contracts/heterogeneous-application-targets.md`。
 
 #### 0.1.2.6 正交降档、证据等级与专用引擎性能持平条款
 
@@ -170,7 +170,7 @@ ThreadPass、WaveVM、PASM 以及其他涉及分布式状态的项目，均可�
 
 跨谱系信箱、`Capability + Escrow` 授权链、Coordinator Journal、事务清单与终结证书、一致性策略表与 `ArbiterPort` 属于通用原语，留在 `Pure Core`。
 
-**应用注册契约（Record Type Registration）：** 每个应用以命名空间化的全限定类型名（如 `threadpass:human_message`、`threadpass:transcript_locator`、`wavevm:page_owner_certified`、`pasm:cell_primary_certified`）向 `Pure Core` 注册其全部记录类型。每个类型必须声明以下六项：
+**应用注册契约（Record Type Registration）：** 每个应用以命名空间化的全限定类型名（如 `mnesic:human_message`、`mnesic:transcript_locator`、`wavevm:page_owner_certified`、`pasm:cell_primary_certified`）向 `Pure Core` 注册其全部记录类型。每个类型必须声明以下六项：
 1. **结构校验：** 负载的确定性校验函数。
 2. **一致性策略：** 按 0.1.2.1 第 3 条声明的 `OperationPolicy`。
 3. **脱敏器：** 入库前对负载执行的脱敏或规范化。
@@ -189,7 +189,7 @@ ThreadPass、WaveVM、PASM 以及其他涉及分布式状态的项目，均可�
 
 **存储格式指纹：** 存储根目录记录当前持久化后端与目录结构、及已注册记录类型语义（domain/namespace/type、策略与注册钩子形状）的哈希作为格式指纹；指纹不符时，程序拒绝打开并提示在干净目录重新 `init` / `adopt`。
 
-**工件出生证三件套（Artifact Birth Certificate）：** 任何新证据、账本、流水或工件类型在诞生时必须同时具备三件，缺一即未出生：
-1. **复制分类：** 它在复制流中的种类与 QoS 等级——联邦面不是后补户口，是出生证（ThreadPass 二十轮攻防 round-4/18 两案：TTL 遗忘证据与溯源账本各自在诞生时遗忘联邦面，遗忘与归因双双死在设备边界）。
-2. **封口语义：** 它的体量在时间与库龄维度如何封闭——append-only 而无分段/压缩/轮转语义者皆在靠运气活着（round-3/16 案：为成本封口而生的机制自身无封口，成本守恒定律——封口要么闭环要么转移）。
-3. **点火源：** 驱动其生命周期的机制由什么点燃——时间型语义必须有 timer 或状态派生的 continuation，恢复语义必须用故障注入探针实证（round-19 案：volatile 续命在进程重启即静默死亡；机制存在不等于机制被点火）。
+**工件出生证三件套（Artifact Birth Certificate）：** 任何持久化或参与复制的新证据、账本、流水或工件类型在诞生时必须同时具备三件，缺一即未出生：
+1. **复制分类：** 它在复制流中的种类与 QoS 等级——联邦面不是后补户口，是出生证（反例机理：时间型遗忘证据与溯源账本若在诞生时未声明复制分类，遗忘与归因双双死于设备边界——单设备正确、跨设备静默失效）。
+2. **封口语义：** 它的体量在时间与库龄维度如何封闭——append-only 而无分段/压缩/轮转语义者皆在靠运气活着（反例机理：为成本封口而生的机制自身无封口时，成本并未消失只是转移——封口要么闭环要么转嫁，无第三条路）。
+3. **点火源：** 驱动其生命周期的机制由什么点燃——时间型语义必须有 timer 或状态派生的 continuation，恢复语义必须用故障注入探针实证（反例机理：依赖易失存储续命的时间型语义在进程重启即静默死亡；机制存在不等于机制被点火）。
