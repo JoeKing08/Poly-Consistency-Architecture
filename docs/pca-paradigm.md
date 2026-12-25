@@ -82,7 +82,7 @@ Mnesic、WaveVM、PASM 以及其他涉及分布式状态的项目，均可直接
 
    同时为正常连通期声明延迟档：`sync`（先取证书再生效，侧重 C）或 `async_bounded`（先本地生效、在声明的时间窗内补齐证书，超时按策略回滚或补偿，侧重 L）。
 4. **可插拔仲裁者（`ArbiterPort`）：** `Pure Core` 只定义仲裁者接口，不绑定具体裁决方式。接口输入为待定 / 冲突事实集与资源当前 epoch，输出为签名的 `Arbitration Certificate` 或 `Conflict Receipt`。Profile 可按资源选用或组合：
-   - **`HumanArbiter`**：经 `ConfirmationProof` 的真人授权（Mnesic 默认实现）。凭证有效性的引擎层地板为：Ed25519 签名自洽 + 签名者为该命名空间当前 active 的 pinned 设备 + key material 一致（commit 路径强制，fsck scan 对 committed history 做 crypto-static 验签）；内容绑定（`content_sha256` 与被确认内容的相等性）属应用语义，由类型 verifier 承担。**尽职声明：采用 hmac-only 通道凭证的类型，其 verifier 必须自行验证 HMAC——引擎无法裁决 channel secret，verifier 不验即等同裸奔**（xiaoc 裁决记账 2026-12-11）；
+   - **`HumanArbiter`**：经 `ConfirmationProof` 的真人授权（Mnesic 默认实现）。凭证有效性的引擎层地板为：Ed25519 签名自洽 + 签名者为该命名空间当前 active 的 pinned 设备 + key material 一致（commit 路径强制，fsck scan 对 committed history 做 crypto-static 验签）；内容绑定（`content_sha256` 与被确认内容的相等性）属应用语义，由类型 verifier 承担。**尽职声明：采用 hmac-only 通道凭证的类型，其 verifier 必须自行验证 HMAC——引擎无法裁决 channel secret，verifier 不验即等同裸奔**；
    - **`OwnerLeaseArbiter`**：持有当前 `fencing_epoch` 与租约的单一所有者（适用于 WaveVM 页 / vCPU 所有权、PASM 的 Authority Cell Primary）；
    - **`QuorumArbiter`**：按资源组建的 k-of-n 签名门限证书，不要求全集群常驻 Leader；
    - **`DeterministicRuleArbiter`**：确定性合并规则（如基于 HLC 的确定性排序），适用于经证明满足 `I-Confluence` 的域。
@@ -114,7 +114,7 @@ Mnesic、WaveVM、PASM 以及其他涉及分布式状态的项目，均可直接
 
 #### 0.1.2.5 `Pure Core` 业务无关化要求与通用性验收标准
 
-- `Pure Core` 与 `Profile` 的类型、状态机和字面量不包含具体应用概念（应用信任分级、确认用途、收编来源分类及恢复胶囊业务字段均归属应用层，经 `application_payload` 与不透明字符串传递，并由持续架构门禁强制执行（门禁机制归属各实现））；各应用通过 0.1.3 的应用注册契约挂载命名空间化记录类型，声明 `policy: 'certified'` 即自动触发提交期证书校验。
+- `Pure Core` 与 `Profile` 的类型、状态机和字面量不包含具体应用概念（应用信任分级、确认用途、来源分类及业务专用封装字段均归属应用层，经 `application_payload` 与不透明字符串传递，并由持续架构门禁强制执行（门禁机制归属各实现））；各应用通过 0.1.3 的应用注册契约挂载命名空间化记录类型，声明 `policy: 'certified'` 即自动触发提交期证书校验。
 - **通用性验收标准：** 在 `Pure Core` 零改动的前提下，至少三种异构应用 / Profile 通过同一套 Core DST 与 `Profile Conformance` 测试（覆盖各一致性策略下的网络分区、仲裁者失联、旧 epoch 复活与重配置），即 Mnesic（`Local-Offline` + `HumanArbiter`）、WaveVM 所有权与故障切换模型（`OwnerLease` / `Quorum` + 证明摊销）、PASM Authority Cell 与持久化模型。三类应用的最小靶标资源、记录类型、仲裁/证明摊销映射、场景矩阵与证据等级见上游契约 `docs/contracts/heterogeneous-application-targets.md`。
 
 #### 0.1.2.6 正交降档、证据等级与专用引擎性能持平条款
